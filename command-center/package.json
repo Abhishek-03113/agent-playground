@@ -1,18 +1,26 @@
 {
   "name": "agent-command-center",
-  "version": "1.0.0",
-  "description": "Local edition of the Agent Command Center board: the same page and contract engine, backed by a local server instead of a Claude artifact database.",
+  "version": "2.0.0",
+  "description": "Local edition of the Agent Command Center board: the same page and contract engine, backed by a local Bun server instead of a Claude artifact database.",
   "private": true,
   "license": "UNLICENSED",
-  "main": "server.js",
+  "type": "module",
+  "module": "src/server.ts",
   "bin": {
-    "acc": "bin/acc"
+    "acc": "bin/acc.ts"
   },
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test test/*.test.js"
+    "start": "bun src/server.ts",
+    "dev": "bun --watch src/server.ts",
+    "acc": "bun bin/acc.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=18"
+    "bun": ">=1.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   }
 }

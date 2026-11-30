@@ -515,7 +515,7 @@ function render(){
 }
 function renderNotice(){
   var n=$("globalNotice"), h="";
-  if(!S.db&&S.live!=="connecting") h='<div class="notice amber">'+ic("alert")+'<span>The local board server is not reachable. Start it with <span class="mono">npm start</span> in the command-center folder, then reload.</span></div>';
+  if(!S.db&&S.live!=="connecting") h='<div class="notice amber">'+ic("alert")+'<span>The local board server is not reachable. Start it with <span class="mono">bun start</span> in the command-center folder, then reload.</span></div>';
   else if(S.ready&&!S.config) h='<div class="notice">'+ic("file")+'<span class="grow">This board has no configuration yet.</span><button class="btn sm" data-act="init">Set up board</button></div>';
   else if(S.ready&&(!S.engineDoc||S.engineDoc.version!==E.ENGINE_VERSION)) h='<div class="notice amber">'+ic("alert")+'<span class="grow">'+(S.engineDoc?'Agents are told to use engine '+esc(S.engineDoc.version)+'; this page runs '+E.ENGINE_VERSION+'.':'No engine version is recorded for agents yet.')+'</span><button class="btn sm" data-act="init">Publish engine '+E.ENGINE_VERSION+'</button></div>';
   n.innerHTML=h?'<div style="margin:8px 0 0">'+h+'</div>':"";

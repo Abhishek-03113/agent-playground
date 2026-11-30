@@ -1,19 +1,22 @@
 # Agent Command Center, local edition
 
-This is the Agent Command Center board running on your own machine. It is the same page as the Claude artifact, with the same lanes, contracts and contract engine. The data lives in a local server instead of the artifact database.
+This is the Agent Command Center board running on your own machine. It is the same page as the Claude artifact, with the same lanes, contracts and contract engine. The data lives in a local [Bun](https://bun.sh) server instead of the artifact database.
 
-- **Same UI.** `public/index.html` is the artifact's page. Three things are changed: it loads the engine from `acc-engine.js` (the one engine file, shared with the server), it loads `claude-local.js`, and its Connect view describes local agents.
+- **Same UI.** `public/index.html` is the artifact's page. Three things are changed: it loads the engine from `acc-engine.js`, it loads `/claude-local.js`, and its Connect view describes local agents.
 - **Same rules.** Every operation goes through engine 2.4.0. The server builds the context, runs the engine, and writes exactly what it returns. If the engine refuses, the server records the refusal on the Contracts page.
-- **No dependencies.** It needs Node 18 or later and nothing else.
+- **TypeScript on Bun.** The server, store, CLI, tests and the page's `window.claude` shim are TypeScript. Bun runs them directly, and the server bundles the shim for the browser when it starts. There are no runtime dependencies. `typescript` and `@types/bun` are only needed for `bun run typecheck`.
+
+`acc-engine.js` and `public/preview-support.js` stay JavaScript on purpose. They are copied byte for byte from the artifact, and the page loads the engine as-is in the browser, so the local board enforces exactly the rules the artifact does. `acc-engine.d.ts` types the engine for the TypeScript code. To update the engine, copy the artifact's `acc-engine.js` over it. The server republishes `protocol/engine` and the contracts on its next start.
 
 ## Run it
 
 ```bash
 cd command-center
-npm start
+bun install      # only needed for type checking
+bun start
 ```
 
-Then open http://127.0.0.1:4317. On first start the server sets up the board config, the five lane contracts and `protocol/engine`.
+Then open http://127.0.0.1:4317. On first start the server sets up the board config, the five lane contracts and `protocol/engine`. Use `bun dev` to restart on file changes.
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -22,15 +25,19 @@ Then open http://127.0.0.1:4317. On first start the server sets up the board con
 | `ACC_DATA` | `./data` | Holds `db.json`, uploaded images (`blobs/`) and design previews (`previews/`) |
 | `ACC_NAME`, `ACC_PROJECT_KEY` | `Agent Command Center`, `ACC` | Board name and task id prefix, used only on first start |
 
-To run the tests:
+Checks:
 
 ```bash
-npm test
+bun test
+```
+
+```bash
+bun run typecheck
 ```
 
 ## Agents
 
-Agents use the `acc` command, or the HTTP API directly. To make `acc` available on your PATH, run `npm link` in this folder. Otherwise call it as `./bin/acc`.
+Agents use the `acc` command, or the HTTP API directly. To put `acc` on your PATH, run `bun link` in this folder. Otherwise call it as `./bin/acc.ts` or `bun acc`.
 
 ```bash
 export ACC_ACTOR=agent:frontend
@@ -53,7 +60,7 @@ The workflow is the same as the `agent-command-center` skill describes. Heartbea
 | Call | Purpose |
 |---|---|
 | `POST /api/op` `{operation:{op, actor, task_id?, payload}}` | Runs one operation end to end. Returns 200 with the engine's answer and `written`, or 422 with `error`. |
-| `POST /api/engine` `{operation, ctx}` | Runs the engine only, like `node acc-engine.js < request.json`. Writes nothing. |
+| `POST /api/engine` `{operation, ctx}` | Runs the engine only, like `bun acc-engine.js < request.json`. Writes nothing. |
 | `GET /api/doc/<collection>/<id>` | Gets one document: `{exists, data, version}` |
 | `GET /api/collection/<name>?where=&orderBy=&direction=&limit=` | Lists a collection |
 | `POST /api/query` `{collection, where, orderBy, direction, limit}` | Queries a collection. `where` is `[["lane","==","ready"]]`. |
@@ -71,15 +78,16 @@ The workflow is the same as the `agent-command-center` skill describes. Heartbea
 ## Layout
 
 ```
-server.js            HTTP server: page, API, live events, assets, previews
-lib/store.js         Versioned JSON document store (ifVersion, atomic batches, locks)
-lib/board.js         First-run setup and running operations through the engine
-acc-engine.js        Contract engine 2.4.0, unchanged from the artifact
-public/index.html    The board page from the artifact
-public/claude-local.js  window.claude.use("db" | "user" | "assets") over the local API
-public/preview-support.js  Preview runtime for copied Claude Design artboards
-bin/acc              Agent CLI
-test/                End-to-end tests for the API
+src/server.ts              Bun.serve: page, API, live events, assets, previews
+src/store.ts               Versioned JSON document store (ifVersion, atomic batches, locks)
+src/board.ts               First-run setup and running operations through the engine
+src/client/claude-local.ts window.claude.use("db" | "user" | "assets") over the local API, bundled at startup
+bin/acc.ts                 Agent CLI
+test/server.test.ts        End-to-end API tests (bun test)
+acc-engine.js              Contract engine 2.4.0, unchanged from the artifact
+acc-engine.d.ts            Types for the engine
+public/index.html          The board page from the artifact
+public/preview-support.js  Preview runtime for copied Claude Design artboards, unchanged from the artifact
 ```
 
 ## Differences from the artifact
